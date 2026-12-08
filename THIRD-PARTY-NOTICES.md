@@ -8483,7 +8483,7 @@ SOFTWARE.
 </details>
 
 <details>
-<summary>MIT: adler2 2.0.1, anyhow 1.0.104, async-channel 2.5.0, async-executor 1.14.0, async-fs 2.2.0, async-io 2.6.0, async-lock 3.4.2, async-net 2.0.0, async-process 2.5.0, async-recursion 1.2.0, async-signal 0.2.14, async-task 4.7.1, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, concurrent-queue 2.5.0, displaydoc 0.2.7, endi 1.1.1, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, glow 0.16.0, itoa 1.0.18, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, paste 1.0.15, pin-project-lite 0.2.17, piper 0.2.5, polling 3.11.0, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, rustix 0.38.44, rustix 1.1.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_repr 0.1.21, smol_str 0.2.2, syn 2.0.119, syn 3.0.9, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.27, x11-dl 2.21.0, xdg-home 1.3.0, zbus-lockstep 0.4.4, zbus-lockstep-macros 0.4.4, zbus_names 3.0.0, zmij 1.0.23, zvariant_utils 2.1.0, zvariant_utils 4.2.0</summary>
+<summary>MIT: adler2 2.0.1, anyhow 1.0.104, async-channel 2.5.0, async-executor 1.14.0, async-fs 2.2.0, async-io 2.6.0, async-lock 3.4.2, async-net 2.0.0, async-process 2.5.0, async-recursion 1.2.0, async-signal 0.2.14, async-task 4.7.1, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, concurrent-queue 2.5.0, displaydoc 0.2.7, endi 1.1.1, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, glow 0.16.0, itoa 1.0.18, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, paste 1.0.15, pin-project-lite 0.2.17, piper 0.2.5, polling 3.11.0, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, rustix 0.38.44, rustix 1.1.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, serde_repr 0.1.21, smol_str 0.2.2, syn 2.0.119, syn 3.0.9, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.27, x11-dl 2.21.0, xdg-home 1.3.0, zbus-lockstep 0.4.4, zbus-lockstep-macros 0.4.4, zbus_names 3.0.0, zmij 1.0.23, zvariant_utils 2.1.0, zvariant_utils 4.2.0</summary>
 
 ````text
 Permission is hereby granted, free of charge, to any
@@ -9190,7 +9190,7 @@ DEALINGS IN THE SOFTWARE.
 </details>
 
 <details>
-<summary>MIT: cfg-if 1.0.5, filetime 0.2.29, git2 0.20.4, libgit2-sys 0.18.8+1.9.7, scoped-tls 1.0.1</summary>
+<summary>MIT: cfg-if 1.0.5, filetime 0.2.29, git2 0.20.4, libgit2-sys 0.18.8+1.9.7, scoped-tls 1.0.1, socket2 0.6.5</summary>
 
 ````text
 Copyright (c) 2014 Alex Crichton
@@ -9498,7 +9498,7 @@ SOFTWARE.
 </details>
 
 <details>
-<summary>MIT: data-url 0.3.2, idna 1.1.0, percent-encoding 2.3.2, url 2.5.8</summary>
+<summary>MIT: data-url 0.3.2, idna 1.1.0, percent-encoding 2.3.2, url 2.5.9</summary>
 
 ````text
 Copyright (c) 2013-2025 The rust-url developers
@@ -10330,7 +10330,7 @@ SOFTWARE.
 </details>
 
 <details>
-<summary>MIT: form_urlencoded 1.2.2</summary>
+<summary>MIT: form_urlencoded 1.2.3</summary>
 
 ````text
 Copyright (c) 2013-2016 The rust-url developers
