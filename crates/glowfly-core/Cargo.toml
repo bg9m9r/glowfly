@@ -80,7 +80,6 @@ syntect = { workspace = true, features = ["parsing", "yaml-load", "dump-create",
 two-face = { workspace = true, features = ["syntect-fancy"] }
 
 [dev-dependencies]
-filetime = "0.2.29"
 # A loopback port held bound but never listening, for "nothing listens there" tests
 # (testutil::closed_port): std can only bind a TCP socket by listening on it. Also the forge
 # tests' mock server: closing a finished connection without leaving it in TIME_WAIT.
