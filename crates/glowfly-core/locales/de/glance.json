@@ -3,6 +3,7 @@
   "glance.details.tip": "Im Aktivitätsprotokoll zeigen, was schiefging",
   "glance.dismiss": "Ausblenden",
   "glance.failed": "{job} fehlgeschlagen",
+  "glance.fetch.failed": "Erneut abrufen",
   "glance.fetch.not_in_last": "{remote}: nicht im letzten Abruf",
   "glance.fetch.remote": "{remote}: {when}",
   "glance.fetch.tip": "Klicken, um von allen Remotes abzurufen.",

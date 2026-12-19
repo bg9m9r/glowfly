@@ -45,7 +45,7 @@ pub(super) fn job_ended(
     stash_retry: Option<StashRetry>,
     now: Instant,
     fx: &mut Vec<Effect>,
-) {
+) -> EntryId {
     let took_ms = st.logs.job_started.take().map(|s| u64::try_from(now.saturating_duration_since(s).as_millis()).unwrap_or(u64::MAX));
     let status = if ok { "done" } else { "FAILED" };
     let t = st.settings.lang();
@@ -66,14 +66,14 @@ pub(super) fn job_ended(
         {
             st.logs.keep_fix(id, super::job_retry::button(t, &retry));
         }
-        return;
+        return id;
     }
     // A commit shows in the graph: no toast for it.
     if ok && headline.is_none() && super::sync_voice::shown_in_graph(&job.label) {
         let summary = last_message(&shown);
-        st.log_run_in(repo, ok, text, run(summary), false);
+        let id = st.log_run_in(repo, ok, text, run(summary), false);
         st.logs.recount = None;
-        return;
+        return id;
     }
     // A push or pull says what it did: a brief toast unless Confirm pushes and pulls is off.
     if headline.is_none()
@@ -84,9 +84,9 @@ pub(super) fn job_ended(
         if st.settings.confirm_push_pull {
             st.toast_brief(said.clone(), now);
         }
-        st.log_run_in(repo, ok, text, run(said), st.settings.confirm_push_pull);
+        let id = st.log_run_in(repo, ok, text, run(said), st.settings.confirm_push_pull);
         st.logs.recount = None;
-        return;
+        return id;
     }
     let explained = (!ok && headline.is_none()).then(|| job_errors::explain(st, job, stash_retry, again.as_ref(), output)).flatten();
     let summary = match (&headline, &explained) {
@@ -125,6 +125,7 @@ pub(super) fn job_ended(
             super::lock_file::check_after(job, id, output, fx);
         }
     }
+    id
 }
 
 /// Keeps `fix` (and `alt` beside it) as run `id`'s fixes and gives the failure toast just

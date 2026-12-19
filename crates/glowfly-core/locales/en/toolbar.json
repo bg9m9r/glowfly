@@ -1,5 +1,6 @@
 {
   "toolbar.activity.button": "Activity",
+  "toolbar.activity.failed": "Activity: show the failed auto-fetch",
   "toolbar.activity.name": "Show or hide the activity log",
   "toolbar.branch": "Branch",
   "toolbar.branch.button": "Branch",
@@ -85,6 +86,7 @@
   "toolbar.tip.activity_hide": "Hide the activity log",
   "toolbar.tip.activity_show": "Show the activity log",
   "toolbar.tip.ahead_behind": "{branch} is {ahead} ahead, {behind} behind {upstream}",
+  "toolbar.tip.auto_fetch_failed": "Auto-fetch failed. Remote counts may be out of date. See Activity for details.",
   "toolbar.tip.blocked.detached_item": "{action} isn't available on a detached HEAD.",
   "toolbar.tip.blocked.detached_merge_request": "Check out a branch to create a merge request",
   "toolbar.tip.blocked.detached_pull": "Pull isn't available on a detached HEAD: check out a branch first.",

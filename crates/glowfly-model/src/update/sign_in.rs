@@ -79,12 +79,16 @@ pub(super) fn job_started(st: &mut AppState, quiet: bool, label: &str, cmds: &[V
 /// The job that ran in `workdir` ended. A fetch that worked ends the pauses of the remotes it
 /// covered; an auto-fetch that failed for want of a sign-in pauses those remotes, logging each
 /// new pause.
-pub(super) fn job_finished(st: &mut AppState, workdir: Option<&Path>, ok: bool, output: &str) {
-    let Some(run) = st.sign_in.fetching.take() else { return };
+pub(super) fn job_finished(st: &mut AppState, run: &FetchRun, workdir: Option<&Path>, ok: bool, output: &str) {
     if !workdir.is_some_and(|w| same_spelling(w, &run.workdir)) {
         return;
     }
     if ok {
+        if let Some(i) = st.tab_showing(&run.workdir) {
+            for (name, _) in &run.remotes {
+                st.tabs[i].fetch_failures.remove(name);
+            }
+        }
         for name in st.sign_in.resume(&run.workdir, run.remotes.iter().map(|(n, _)| n.as_str())) {
             st.log_quiet(true, format!("Auto-fetch includes {name} again."));
         }
