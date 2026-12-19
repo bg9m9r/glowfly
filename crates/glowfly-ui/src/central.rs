@@ -155,7 +155,7 @@ pub(super) fn show(ctx: &egui::Context, st: &AppState, view: &mut ViewState, cac
             } else if st.session.range_diff.view.is_some() {
                 range_diff::show(ui, st, msgs);
             } else if st.session.journal.view.is_some() {
-                journal::show(ui, st, msgs);
+                journal::show(ui, st, view, msgs);
             } else if st.session.gitflow_panel {
                 gitflow_panel::show(ui, st, msgs);
             } else {

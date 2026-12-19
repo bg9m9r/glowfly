@@ -56,8 +56,9 @@ Button "States" [off]
 Button "Lost commits" [on]
 Label "Operation journal"
 Label "Discarded and replaced files Glowfly kept, and commits no branch, tag, remote branch or stash keeps"
+Unknown "Kept changes and lost commits"
 Button "On main: try the wider search box"
-Button "Add login page"
+Button "Add login page" [selected]
 Button "Add app skeleton"
 Label "Add login page"
 Label "Test · 7e24110 · February 1, 2026 10:00 AM"

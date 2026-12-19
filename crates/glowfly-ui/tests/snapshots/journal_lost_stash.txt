@@ -56,7 +56,8 @@ Button "States" [off]
 Button "Lost commits" [on]
 Label "Operation journal"
 Label "Discarded and replaced files Glowfly kept, and commits no branch, tag, remote branch or stash keeps"
-Button "On main: try the wider search box"
+Unknown "Kept changes and lost commits"
+Button "On main: try the wider search box" [selected]
 Button "Add login page"
 Button "Add app skeleton"
 Label "On main: try the wider search box"

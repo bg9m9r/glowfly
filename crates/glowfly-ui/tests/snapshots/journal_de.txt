@@ -56,8 +56,9 @@ Button "Stände" [on]
 Button "Verlorene Commits" [off]
 Label "Vorgangsjournal"
 Label "Jeder Stand von HEAD und Ihren Branches, neueste zuerst"
+Unknown "Stände, neueste zuerst"
 Button "Zurückgesetzt auf f0d635c"
-Button "Vor dem Zurücksetzen von main auf f0d635c"
+Button "Vor dem Zurücksetzen von main auf f0d635c" [selected]
 Button "Checkout von login-page"
 Button "Vor dem Löschen des Branches old-ui"
 Button "Commit"

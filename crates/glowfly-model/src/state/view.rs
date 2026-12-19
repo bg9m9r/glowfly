@@ -111,6 +111,9 @@ pub struct ViewState {
     /// Give that list (`Some(staged)`) the keyboard focus on the next frame (set by `update`,
     /// taken by the view).
     pub wip_focus: Option<bool>,
+    /// Give the journal's shown list (States or Lost commits) the keyboard focus once its body
+    /// has loaded (set by `update` when the journal opens or its tab changes, taken by the view).
+    pub journal_focus: bool,
     /// Give that pane the keyboard focus (set by `update` for the pane keys, Enter in the graph
     /// and F6; taken by the view that draws the pane).
     pub pane_focus: Option<super::layout::Pane>,
@@ -202,6 +205,7 @@ impl Default for ViewState {
             graph_fit_rows: 0,
             diff_scroll_to_row: None,
             wip_focus: None,
+            journal_focus: false,
             pane_focus: None,
             graph_key: None,
             pr_thread_scroll: None,

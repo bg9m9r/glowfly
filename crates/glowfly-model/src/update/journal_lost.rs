@@ -20,6 +20,8 @@ pub(super) fn show_tab(st: &mut AppState, tab: JournalTab, fx: &mut Vec<Effect>)
     let Some(view) = st.session.journal.view.as_mut() else { return };
     view.tab = tab;
     let needs = view.lost.as_ref().is_none_or(|l| l.stale && !l.loading);
+    // The shown list takes the keyboard focus once its body has loaded.
+    st.view.journal_focus = true;
     if tab == JournalTab::Lost && needs {
         load(st, fx);
     }

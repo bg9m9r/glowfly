@@ -1,7 +1,7 @@
 //! Operation journal snapshots: the state list with a selected row's preview,
 //! Restore disabled on the current state, the empty, loading and failed journal, the stacked
 //! layout of a narrow window, the Restore confirmation and the German view; and what its rows,
-//! buttons and Esc send. The rows are built by hand on the fixture's commits so the image never
+//! buttons and Esc send (the keys are in snapshot_tests_journal_keys.rs). The rows are built by hand on the fixture's commits so the image never
 //! depends on when the fixture's reflog was written.
 
 use super::snapshot_tests::{NOW, harness, harness_sized, remove_fixture, with_repo};
@@ -26,7 +26,7 @@ fn short(o: Oid) -> String {
     o.to_string()[..7].to_owned()
 }
 
-fn row(subject: Subject, oid: Oid, ago: i64, event: Event, message: &str, summary: Option<&str>) -> Row {
+pub(super) fn row(subject: Subject, oid: Oid, ago: i64, event: Event, message: &str, summary: Option<&str>) -> Row {
     Row {
         subject,
         oid,

@@ -2,16 +2,20 @@
 //! to 2,000 of them). Line 1 is the label and the time; line 2 the subject chip, "Lost" when
 //! nothing keeps the commit any more, "Now" on a subject's current state, the short SHA and the
 //! commit's summary. Hovering shows git's raw reflog text (the Lost chip and the time have their
-//! own tips); right-click offers Restore…, Create branch here… and Copy > SHA.
+//! own tips); right-click (or Shift+F10 on the selected row) offers Restore…, Create branch
+//! here… and Copy > SHA. The list is one Tab stop; Up/Down and Enter are in `keys.rs`.
 
 use super::chip;
+use super::keys::{self, Act};
+use crate::access;
 use crate::common::{menu_header, menu_item, menu_item_if};
 use crate::theme::{color, type_scale};
 use crate::widgets::chip::ChipSize;
 use crate::widgets::menu::separator;
+use crate::widgets::paint_cut_text;
 use crate::widgets::paint_text;
+use crate::widgets::row_fill::{self, RowState};
 use crate::widgets::row_menu::RowMenuExt;
-use crate::widgets::{paint_cut_text, row_fill};
 use eframe::egui::{self, Align2, CursorIcon, Rect, Sense, Ui, pos2, vec2};
 use glowfly_core::journal::Row;
 use glowfly_core::repo::Snapshot;
@@ -19,40 +23,60 @@ use glowfly_model::journal::JournalMsg;
 use glowfly_model::msg::Msg;
 use glowfly_model::state::AppState;
 use glowfly_model::state::journal::{row_label, short, subject_name};
+use glowfly_model::state::journal_lost::JournalTab;
 use glowfly_model::state::journal_restore;
 
 const ROW_H: f32 = 56.0;
 const PAD_X: f32 = 16.0;
 
-pub(super) fn show(ui: &mut Ui, st: &AppState, msgs: &mut Vec<Msg>) {
+pub(super) fn show(ui: &mut Ui, st: &AppState, want: bool, msgs: &mut Vec<Msg>) {
     let (Some(view), Some(snap)) = (&st.session.journal.view, &st.snap) else { return };
+    let t = st.settings.lang();
     let rows = view.rows();
     // The capped footer takes the place of one more row.
     let n = rows.len() + usize::from(view.capped());
-    egui::ScrollArea::vertical().id_salt("journal-rows").auto_shrink([false, false]).show_rows(ui, ROW_H, n, |ui, range| {
-        ui.spacing_mut().item_spacing.y = 0.0;
+    // The rows' pitch is exactly ROW_H, which the keys' scrolling counts on.
+    ui.spacing_mut().item_spacing.y = 0.0;
+    let from = view.selected.as_ref().and_then(|k| rows.iter().position(|r| r.key() == *k));
+    let focus = keys::target(ui, JournalTab::States, rows.len(), ROW_H, t.tr("journal.states.list"), want);
+    let mut reveal = None;
+    for act in focus.acts(ui.ctx(), st, rows.len(), from) {
+        match act {
+            Act::Select(i) => {
+                msgs.push(Msg::Journal(JournalMsg::Select(rows[i].key())));
+                reveal = Some(i);
+            }
+            Act::Run(i) => msgs.push(Msg::Journal(JournalMsg::Restore(rows[i].key()))),
+        }
+    }
+    if focus.took {
+        reveal = reveal.or(from);
+    }
+    let area = egui::ScrollArea::vertical().id_salt("journal-rows").auto_shrink([false, false]);
+    let area = focus.area(ui.ctx(), area, reveal, ROW_H, ui.available_height());
+    let out = area.show_rows(ui, ROW_H, n, |ui, range| {
+        let mut selected_drawn = false;
         for i in range {
-            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
+            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::CLICK);
             let Some(row) = rows.get(i) else {
-                let t = st.settings.lang();
                 let font = type_scale::font(type_scale::SMALL);
-                paint_text(
-                    ui.painter(),
-                    rect.center(),
-                    Align2::CENTER_CENTER,
-                    glowfly_model::state::journal::capped_line(t),
-                    font,
-                    color::weak(),
-                );
+                let text = glowfly_model::state::journal::capped_line(t);
+                paint_text(ui.painter(), rect.center(), Align2::CENTER_CENTER, text, font, color::weak());
                 continue;
             };
             let key = row.key();
             let selected = view.selected.as_ref() == Some(&key);
-            let label = row_label(st.settings.lang(), row);
+            let label = row_label(t, row);
             // The row's accessible name: its label, as painted on its first line.
-            crate::access::name_button(&resp, true, &label);
+            access::name_button(&resp, true, &label);
+            if selected {
+                access::mark_selected(&resp);
+                selected_drawn = true;
+            }
             let painted = ui.is_rect_visible(rect).then(|| {
-                row_fill::paint(ui.painter(), rect, selected, resp.hovered());
+                let state =
+                    RowState { selected, active: focus.focused, hovered: resp.hovered(), down: false, focused: focus.focused && selected };
+                row_fill::paint_state(ui.painter(), rect, state);
                 paint(ui, st, rect, row, &label)
             });
             if resp.hovered() {
@@ -64,7 +88,7 @@ pub(super) fn show(ui: &mut Ui, st: &AppState, msgs: &mut Vec<Msg>) {
             let resp = if resp.hovered() && over_time {
                 resp.on_hover_text_at_pointer(st.settings.date_tooltip(row.at, st.cues.now, st.cues.utc_offset))
             } else if resp.hovered() && over_lost {
-                resp.on_hover_text_at_pointer(st.settings.lang().tr("journal.unreachable.tip"))
+                resp.on_hover_text_at_pointer(t.tr("journal.unreachable.tip"))
             } else if !row.message.is_empty() {
                 resp.on_hover_text(glowfly_core::text::printable(&row.message))
             } else {
@@ -73,10 +97,13 @@ pub(super) fn show(ui: &mut Ui, st: &AppState, msgs: &mut Vec<Msg>) {
             if resp.clicked() {
                 msgs.push(Msg::Journal(JournalMsg::Select(key.clone())));
             }
-            resp.row_menu(|ui| menu(ui, st, snap, row, &label, msgs));
+            focus.row(ui.ctx(), &resp);
+            resp.row_menu_for(focus.focused && selected, |ui| menu(ui, st, snap, row, &label, msgs));
             ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, (1.0, color::border()));
         }
+        selected_drawn
     });
+    focus.end(ui, &out, out.inner);
 }
 
 /// Paints one row's two lines; returns where the time and the Lost chip went.

@@ -242,3 +242,18 @@ fn a_reset_away_state_is_marked_unreachable() {
     assert!(rows.iter().filter(|r| r.current).all(|r| !r.unreachable));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn opening_or_switching_tabs_asks_for_the_lists_focus() {
+    use glowfly_model::state::journal_lost::JournalTab;
+    let (mut st, dir) = opened("journal-focus");
+    assert!(!st.view.journal_focus);
+    run(&mut st, JournalMsg::Open);
+    assert!(st.view.journal_focus, "opening asks for the list's focus");
+    st.view.journal_focus = false;
+    run(&mut st, JournalMsg::Tab(JournalTab::Lost));
+    assert!(st.view.journal_focus, "a tab change asks again");
+    run(&mut st, JournalMsg::Close);
+    assert!(!st.view.journal_focus, "closing drops the request");
+    let _ = std::fs::remove_dir_all(&dir);
+}
