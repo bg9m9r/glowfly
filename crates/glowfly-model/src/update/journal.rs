@@ -1,6 +1,7 @@
 //! The operation journal (`JournalMsg`): opening it in the central area, reading it and the
 //! selected state's preview, and Restore through the pure plan in state/journal_restore.rs.
-//! The Lost commits tab is update/journal_lost.rs.
+//! The Lost commits tab is update/journal_lost.rs. Opening asks for its list's keyboard focus
+//! (`ViewState::journal_focus`), which the view takes once the body has loaded.
 //! Every load and preview carries a generation from `RepoSession::journal`, so a result for a
 //! view that was closed, reopened or parked meanwhile is dropped.
 
@@ -59,12 +60,15 @@ fn open(st: &mut AppState, fx: &mut Vec<Effect>) {
     if st.session.journal.view.is_none() {
         st.session.journal.view = Some(JournalView::default());
     }
+    st.view.journal_focus = true;
     load(st, fx);
 }
 
 /// Back to the graph.
 pub(super) fn close(st: &mut AppState) {
     st.session.journal.view = None;
+    // A stale request goes with the view.
+    st.view.journal_focus = false;
 }
 
 /// Reads the journal again when it is open (a full refresh, Refresh, Try again), and the lost

@@ -2,11 +2,14 @@
 //! sentence), and the Lost commits tab with a dropped stash (Dark) or a plain commit (Light)
 //! selected, empty, loading, failed and cut with fsck's problems, and with the discarded changes
 //! Glowfly kept above them (a kept file selected); and what its buttons and the States segment
-//! send. The lost commits are built by hand on the fixture's commits.
+//! send, and what the list's keys do over its entries: Up, Down, Home and End skip the headings,
+//! Enter runs the first action of a kept file, a dropped stash or a commit, and the tab takes the
+//! focus. The lost commits are built by hand on the fixture's commits.
 
 use super::snapshot_tests::{NOW, harness, remove_fixture, with_repo};
 use super::snapshot_tests_journal::journal;
 use crate::snapshot_check::CheckSnapshot;
+use eframe::egui::Key;
 use egui_kittest::kittest::Queryable;
 use git2::Oid;
 use glowfly_core::journal::{CommitLine, LostCommit, LostCommits, LostKind, Preview};
@@ -176,9 +179,10 @@ fn journal_lost_capped() {
     remove_fixture(&dir);
 }
 
-#[test]
-fn journal_lost_discarded() {
-    let (mut st, dir) = three("journal-lost-discarded", ThemeChoice::Dark, 1);
+/// Three kept files (oids `[1; 20]` to `[3; 20]`), the dropped stash and two lost commits,
+/// the first kept file selected.
+fn with_discarded(name: &str) -> (AppState, PathBuf) {
+    let (mut st, dir) = three(name, ThemeChoice::Dark, 1);
     let kept = |n: u8, path: &str, what, ago| {
         let kind = LostKind::Discarded { path: path.into(), blob: Oid::from_bytes(&[n + 100; 20]).unwrap(), what };
         LostCommit {
@@ -199,6 +203,12 @@ fn journal_lost_discarded() {
         vec![first.clone(), kept(2, "notes/todo.md", KeptWhat::Delete, 900), kept(3, "Cargo.toml", KeptWhat::Restore, 3600), stash];
     lost.selected = Some(first.oid);
     lost.preview = None;
+    (st, dir)
+}
+
+#[test]
+fn journal_lost_discarded() {
+    let (st, dir) = with_discarded("journal-lost-discarded");
     let mut h = harness(st, true);
     h.run();
     h.check_snapshot("journal_lost_discarded");
@@ -208,6 +218,109 @@ fn journal_lost_discarded() {
     h.get_by_label("Restore").click();
     h.run();
     assert!(sent(&h, |m| matches!(m, JournalMsg::Lost(LostMsg::RestoreFile { copy: false, .. }))));
+    drop(h);
+    remove_fixture(&dir);
+}
+
+type H = egui_kittest::Harness<'static, (AppState, Vec<Msg>)>;
+
+/// The Lost list's messages the frames so far sent, cleared.
+fn lost_sent(h: &mut H) -> Vec<LostMsg> {
+    let got = h
+        .state()
+        .1
+        .iter()
+        .filter_map(|m| match m {
+            Msg::Journal(JournalMsg::Lost(l)) => Some(l.clone()),
+            _ => None,
+        })
+        .collect();
+    h.state_mut().1.clear();
+    got
+}
+
+/// `st` with the Lost list asking for the focus, drawn with the keys, its first frames done.
+fn focused(mut st: AppState) -> H {
+    st.view.journal_focus = true;
+    let mut h = super::snapshot_tests::keys_harness(st, true);
+    // A preview still loading keeps repainting.
+    h.run_ok();
+    lost_sent(&mut h);
+    h
+}
+
+fn oid(n: u8) -> Oid {
+    Oid::from_bytes(&[n; 20]).unwrap()
+}
+
+/// The `with_discarded` list with `selected` selected, focused.
+fn discarded_focused(name: &str, selected: Oid) -> (H, PathBuf) {
+    let (mut st, dir) = with_discarded(name);
+    st.session.journal.view.as_mut().unwrap().lost.as_mut().unwrap().selected = Some(selected);
+    (focused(st), dir)
+}
+
+#[test]
+fn lost_keys_move_over_entries() {
+    let (mut h, dir) = discarded_focused("journal-lost-keys", oid(1));
+    let st = &h.state().0;
+    assert!(crate::journal::keys::focused(&h.ctx), "the journal asked for the list's focus");
+    let (stash, login, skeleton) = (commit(st, "Search results page"), commit(st, "Add login page"), commit(st, "Add app skeleton"));
+    h.press_key(Key::ArrowDown);
+    h.run_ok();
+    assert_eq!(lost_sent(&mut h), [LostMsg::Select(oid(2))]);
+    h.press_key(Key::End);
+    h.run_ok();
+    assert_eq!(lost_sent(&mut h), [LostMsg::Select(skeleton)]);
+    h.press_key(Key::Home);
+    h.run_ok();
+    assert!(lost_sent(&mut h).is_empty(), "already on the first entry");
+    drop(h);
+    remove_fixture(&dir);
+
+    // Up from the first lost commit lands on the stash, across the "Lost commits" heading.
+    let (mut h, dir) = discarded_focused("journal-lost-keys-up", login);
+    h.press_key(Key::ArrowUp);
+    h.run_ok();
+    assert_eq!(lost_sent(&mut h), [LostMsg::Select(stash)]);
+    drop(h);
+    remove_fixture(&dir);
+}
+
+#[test]
+fn lost_enter_runs_the_first_action() {
+    let (mut h, dir) = discarded_focused("journal-lost-enter-file", oid(1));
+    h.press_key(Key::Enter);
+    h.run_ok();
+    assert_eq!(lost_sent(&mut h), [LostMsg::RestoreFile { id: oid(1), copy: false }]);
+    drop(h);
+    remove_fixture(&dir);
+
+    for (name, n, want) in [("journal-lost-enter-stash", 0, "stash"), ("journal-lost-enter-commit", 1, "commit")] {
+        let (st, dir) = three(name, ThemeChoice::Dark, n);
+        let (stash, login) = (commit(&st, "Search results page"), commit(&st, "Add login page"));
+        let mut h = focused(st);
+        h.press_key(Key::Enter);
+        h.run_ok();
+        let expect = if want == "stash" { LostMsg::Apply(stash) } else { LostMsg::Restore(login) };
+        assert_eq!(lost_sent(&mut h), [expect], "{want}");
+        drop(h);
+        remove_fixture(&dir);
+    }
+}
+
+#[test]
+fn switching_to_lost_focuses_its_first_entry() {
+    let (mut st, dir) = three("journal-lost-tab-focus", ThemeChoice::Dark, 0);
+    let first = commit(&st, "Search results page");
+    let lost = st.session.journal.view.as_mut().unwrap().lost.as_mut().unwrap();
+    lost.selected = None;
+    lost.preview = None;
+    st.view.journal_focus = true;
+    let mut h = super::snapshot_tests::keys_harness(st, true);
+    h.run_ok();
+    assert!(crate::journal::keys::focused(&h.ctx));
+    assert_eq!(lost_sent(&mut h), [LostMsg::Select(first)], "the first entry is selected once");
     drop(h);
     remove_fixture(&dir);
 }

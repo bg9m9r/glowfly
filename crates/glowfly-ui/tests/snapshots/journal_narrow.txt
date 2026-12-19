@@ -50,8 +50,9 @@ Button "States" [on]
 Button "Lost commits" [off]
 Label "Operation journal"
 Label "Every state HEAD and your branches have been in, newest first"
+Unknown "States, newest first"
 Button "Reset to f0d635c"
-Button "Before resetting main to f0d635c"
+Button "Before resetting main to f0d635c" [selected]
 Button "Checkout of login-page"
 Button "Before deleting branch old-ui"
 Button "Commit"

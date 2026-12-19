@@ -125,3 +125,12 @@ fn kept_files_are_named_and_their_restores_reported() {
     let (ok, text, _) = restored_toast(Lang::Es, "a.rs", &Err("disk full".into()));
     assert!(!ok && text.contains("disk full") && text.starts_with("No se pudo"), "{text}");
 }
+
+#[test]
+fn enter_action_is_the_previews_first_action() {
+    use crate::journal::LostMsg;
+    let commit = lost(7, LostKind::Commit, "login");
+    assert_eq!(enter_action(&commit), LostMsg::Restore(oid(7)));
+    assert_eq!(enter_action(&stash(3)), LostMsg::Apply(oid(3)));
+    assert_eq!(enter_action(&kept_file(KeptWhat::File)), LostMsg::RestoreFile { id: oid(4), copy: false });
+}

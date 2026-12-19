@@ -122,6 +122,17 @@ pub fn chip(t: Lang, kind: &LostKind) -> Option<&'static str> {
     })
 }
 
+/// What Enter on a listed entry does: its preview's first action (Restore a lost commit, Apply a
+/// dropped stash, Restore a kept file in place). `update` checks it as it would a click.
+pub fn enter_action(c: &LostCommit) -> crate::journal::LostMsg {
+    use crate::journal::LostMsg;
+    match c.kind {
+        LostKind::Commit => LostMsg::Restore(c.oid),
+        LostKind::Stash { .. } => LostMsg::Apply(c.oid),
+        LostKind::Discarded { .. } => LostMsg::RestoreFile { id: c.oid, copy: false },
+    }
+}
+
 /// Why a kept file can't be restored now: another job is running (it may be writing the same
 /// files).
 pub fn restore_file_blocked(job_running: bool, t: Lang) -> Option<&'static str> {

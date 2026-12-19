@@ -6,8 +6,10 @@
 //! of a frame, before the list can lock them, so on the first frame after the list took the
 //! focus an arrow would also carry the focus away: the list takes it back on the next frame
 //! (`restore`). For the WIP lists (`wip_keys.rs`), the lists that only move the open file
-//! (`file_list_keys.rs`) and any other list built the same way, the graph (`graph/select.rs`) and the file and folder history's entry list
-//! (`history.rs`), which answers only while nothing has the focus.
+//! (`file_list_keys.rs`), the activity list (`activity_keys.rs`), the journal's States and Lost
+//! commits lists (`journal/keys.rs`) and any other list built the same way, the graph
+//! (`graph/select.rs`) and the file and folder history's entry list (`history.rs`), which
+//! answers only while nothing has the focus.
 //! A list's rows show their selection as focused only while it has the focus (`rows_active`).
 
 use eframe::egui::{self, Event, EventFilter, Id, Key, Modifiers, WidgetInfo, WidgetType};

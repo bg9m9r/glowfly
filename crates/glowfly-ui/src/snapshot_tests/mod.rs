@@ -90,6 +90,7 @@ pub(super) mod snapshot_tests_issue;
 pub(super) mod snapshot_tests_issue_comment;
 pub(super) mod snapshot_tests_issue_create;
 pub(super) mod snapshot_tests_journal;
+pub(super) mod snapshot_tests_journal_keys;
 pub(super) mod snapshot_tests_journal_lost;
 pub(super) mod snapshot_tests_language_check;
 pub(super) mod snapshot_tests_language_chrome;

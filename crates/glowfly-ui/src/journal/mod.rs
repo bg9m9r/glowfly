@@ -3,8 +3,11 @@
 //! first on the left (`rows.rs`) and the selected state's preview with Restore on the right
 //! (`preview.rs`), and on the Lost commits tab the lost commits (`lost.rs`) and the selected
 //! one's preview (`lost_preview.rs`). Below 720 px of width the preview stacks under the list.
-//! Loading, failure and an empty list fill the body instead.
+//! Loading, failure and an empty list fill the body instead. Each list is one Tab stop with
+//! the selection as its keyboard cursor, and takes the focus when the journal opens or its tab
+//! changes (`keys.rs`).
 
+pub(crate) mod keys;
 mod lost;
 mod lost_preview;
 mod preview;
@@ -22,9 +25,9 @@ use crate::theme::sizes::ControlSize;
 use eframe::egui::{self, Align, Color32, Layout, Rect, RichText, Sense, Ui, UiBuilder, pos2, vec2};
 use glowfly_model::journal::JournalMsg;
 use glowfly_model::msg::Msg;
-use glowfly_model::state::AppState;
 use glowfly_model::state::journal_lost::JournalTab;
 use glowfly_model::state::tip::Tip;
+use glowfly_model::state::{AppState, ViewState};
 
 const HEADER_H: f32 = 56.0;
 const INSET: f32 = 16.0;
@@ -33,12 +36,20 @@ const STACK_BELOW: f32 = 720.0;
 const LIST_SHARE: f32 = 0.55;
 const LIST_MIN_W: f32 = 360.0;
 
-pub fn show(ui: &mut Ui, st: &AppState, msgs: &mut Vec<Msg>) {
+pub fn show(ui: &mut Ui, st: &AppState, ui_view: &mut ViewState, msgs: &mut Vec<Msg>) {
+    keys::drop_held_enter(ui.ctx());
     let Some(view) = &st.session.journal.view else { return };
     let t = st.settings.lang();
     header(ui, st, msgs);
+    // The list's focus waits for its body: a loading one keeps the request, an empty or failed
+    // one drops it.
+    let ready = match view.tab {
+        JournalTab::States => view.timeline.is_some(),
+        JournalTab::Lost => view.lost.as_ref().is_some_and(|l| l.result.is_some()),
+    };
+    let want = ready && std::mem::take(&mut ui_view.journal_focus);
     if view.tab == JournalTab::Lost {
-        return lost::show(ui, st, msgs);
+        return lost::show(ui, st, want, msgs);
     }
     match &view.timeline {
         None => pane_status::loading(ui, t.tr("journal.loading")),
@@ -49,7 +60,7 @@ pub fn show(ui: &mut Ui, st: &AppState, msgs: &mut Vec<Msg>) {
         Some(Ok(tl)) if tl.rows.is_empty() => {
             empty_state(ui, EmptyIcon::Journal, t.tr("journal.empty.title"), t.tr("journal.empty.hint"), &[]);
         }
-        Some(Ok(_)) => split(ui, msgs, |ui, msgs| rows::show(ui, st, msgs), |ui, msgs| preview::show(ui, st, msgs)),
+        Some(Ok(_)) => split(ui, msgs, |ui, msgs| rows::show(ui, st, want, msgs), |ui, msgs| preview::show(ui, st, msgs)),
     }
 }
 
