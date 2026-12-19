@@ -271,3 +271,19 @@ fn starting_comes_before_each_command_and_none_after_a_failure() {
     assert_eq!(seen, [0], "the command after the failure never starts");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn stopping_after_contention_leaves_the_other_fetch_lock_alone() {
+    let dir = temp("contended");
+    repo(&dir);
+    let stop = Stop::new();
+    let mut live = Live::new(&dir, false, &stop, &|_| {});
+    live.before = Some(stop_cleanup::scan(&dir).unwrap());
+    let lock = dir.join(".git/refs/remotes/origin/main.lock");
+    std::fs::create_dir_all(lock.parent().unwrap()).unwrap();
+    std::fs::write(&lock, "other fetch").unwrap();
+    live.record_result(&gitcli::GitOutput { stopped: true, fetch_contended: true, ..Default::default() }, None);
+    assert_eq!(live.finish(String::new()), "Cancelled.");
+    assert_eq!(std::fs::read_to_string(lock).unwrap(), "other fetch");
+    let _ = std::fs::remove_dir_all(dir);
+}

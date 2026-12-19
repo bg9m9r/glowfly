@@ -110,6 +110,9 @@ pub struct GitOutput {
     pub stopped: bool,
     /// The stop needed a hard kill: git didn't exit within the grace period (or Windows).
     pub forced: bool,
+    /// A fetch encountered another lock. Its pre-fetch cleanup scan can no longer
+    /// distinguish our files from another process's, even if the retry succeeded.
+    pub fetch_contended: bool,
 }
 
 impl GitOutput {
@@ -354,6 +357,7 @@ fn raw_inner(
         timed_out,
         stopped,
         forced: waited.forced,
+        fetch_contended: false,
     };
     if stopped {
         out.stderr.push_str(&format!("\ngit {} was cancelled", args.join(" ")));
