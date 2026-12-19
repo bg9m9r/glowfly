@@ -16,7 +16,7 @@ Releases are cut by [release-please](https://github.com/googleapis/release-pleas
 3. The **build** job runs once per target. It builds `glowfly` in release mode, then the
    packaging script for its OS (`scripts/package-windows.ps1`, `scripts/package-macos.sh`,
    `scripts/package-linux.sh`) writes the files below into `dist/`, checks that each archive and
-   installer holds the licence and notice files (`scripts/package-check-licences.sh`) and
+   installer holds the licence and notice files (PowerShell on Windows, `scripts/package-check-licences.sh` elsewhere) and
    uploads them. The **flatpak** job builds the Flatpak bundle (`scripts/package-flatpak.sh`,
    see [Building the Flatpak locally](#building-the-flatpak-locally)) and uploads it with the
    git source archive it was built from (see [Licences and notices](#licences-and-notices)).
@@ -192,10 +192,11 @@ to winget-pkgs and Flathub, is done by the owner:
 Every archive and installer carries `LICENSE-MIT`, `LICENSE-APACHE` and `THIRD-PARTY-NOTICES.md`:
 beside the program in the zip and tar.gz, in the install folder of the MSI, in
 `/usr/share/doc/glowfly` for the .deb, .rpm and AppImage, in `Glowfly.app/Contents/Resources` on
-macOS, and in `/app/share/doc/glowfly` in the Flatpak. `scripts/package-check-licences.sh`
-checks them in every package the Release workflow builds (the zip on Windows; the .app, dmg and
-tar.gz on macOS; the tar.gz, .deb and AppImage on Linux), and the Installers workflow checks
-them in the installed packages and the .rpm.
+macOS, and in `/app/share/doc/glowfly` in the Flatpak.
+The Release workflow extracts the Windows ZIP with PowerShell and compares the SHA-256 of each file
+with the tagged checkout.
+`scripts/package-check-licences.sh` checks the .app, dmg and tar.gz on macOS and the tar.gz, .deb
+and AppImage on Linux. The Installers workflow checks the installed packages and the .rpm.
 
 The Flatpak is the only package with its own git. git is under the GPL-2.0, so the bundle also
 carries:
