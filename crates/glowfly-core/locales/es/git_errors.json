@@ -1,4 +1,5 @@
 {
+  "git_errors.branch_case": "Las ramas {first} y {second} de {remote} solo se diferencian en mayúsculas y minúsculas. En un sistema de archivos que no las distingue, comparten el archivo de bloqueo. Cambia el nombre de una de las ramas en el remoto.",
   "git_errors.clone_https.button": "Clonar por HTTPS como {user}",
   "git_errors.conflicts.incomplete.one": "Se detuvo por conflictos en al menos {count} archivo (puede que la lista de Git esté incompleta). Resuélvelos y luego continúa o cancela.",
   "git_errors.conflicts.incomplete.other": "Se detuvo por conflictos en al menos {count} archivos (puede que la lista de Git esté incompleta). Resuélvelos y luego continúa o cancela.",
@@ -28,6 +29,7 @@
   "git_errors.push.button": "Enviar",
   "git_errors.push_behind": "El remoto tiene commits que tu rama no tiene. Trae primero, o envía forzando si reescribiste la rama a propósito.",
   "git_errors.push_refused": "El remoto rechazó el envío: {reason}.",
+  "git_errors.ref_locked": "Git no pudo bloquear la referencia de seguimiento remoto. Espera un momento y vuelve a descargar los cambios. Archivo de bloqueo: {path}",
   "git_errors.remote.certificate": "Git no pudo verificar el certificado de seguridad del servidor. Si tu red usa su propia autoridad de certificación, como muchos proxies de empresa, añádela al almacén de certificados del sistema (en Windows, pon además http.sslBackend de Git en schannel) o apunta http.sslCAInfo a un archivo que la contenga (con schannel, pon además http.schannelUseSSLCAInfo en true).",
   "git_errors.remote.certificate_host": "Git no pudo verificar el certificado de seguridad de {host}. Si tu red usa su propia autoridad de certificación, como muchos proxies de empresa, añádela al almacén de certificados del sistema (en Windows, pon además http.sslBackend de Git en schannel) o apunta http.sslCAInfo a un archivo que la contenga (con schannel, pon además http.schannelUseSSLCAInfo en true).",
   "git_errors.remote.no_access": "Tu cuenta no tiene acceso al repositorio remoto. Pide acceso a su propietario o inicia sesión con otra cuenta.",

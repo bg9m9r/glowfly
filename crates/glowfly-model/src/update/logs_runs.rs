@@ -58,7 +58,14 @@ pub(super) fn job_ended(
     if job.quiet {
         let explained = (!ok).then(|| job_errors::explain(st, job, stash_retry, None, output)).flatten();
         let summary = explained.map_or_else(|| last_message(&shown), |e| e.text);
-        st.log_run_in(repo, ok, text, run(summary), false);
+        let id = st.log_run_in(repo, ok, text, run(summary), false);
+        // A persistent auto-fetch lock can be cleared from Activity without a recurring toast.
+        if !ok
+            && let Some(retry) = again
+            && super::lock_file::check_after(job, id, output, fx)
+        {
+            st.logs.keep_fix(id, super::job_retry::button(t, &retry));
+        }
         return;
     }
     // A commit shows in the graph: no toast for it.

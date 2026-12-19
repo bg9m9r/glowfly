@@ -32,9 +32,17 @@ pub(super) fn handle(st: &mut AppState, msg: LockMsg, now: Instant, fx: &mut Vec
 
 /// After run `entry` of `job` failed and kept Try again as its fix: when git's `output` names a
 /// lock file in the job's repository, asks whether it may be deleted.
-pub(super) fn check_after(job: &RunningJob, entry: EntryId, output: &str, fx: &mut Vec<Effect>) {
-    let (Some(workdir), Some(lock)) = (job.workdir.clone(), glowfly_core::git_errors::lock_path(output)) else { return };
+pub(super) fn check_after(job: &RunningJob, entry: EntryId, output: &str, fx: &mut Vec<Effect>) -> bool {
+    use glowfly_core::git_errors::{Cause, classify, lock_path};
+    let Some(workdir) = job.workdir.clone() else { return false };
+    let lock = match classify(output) {
+        Some(Cause::RefLocked { path }) => Some(path),
+        Some(Cause::Locked { .. }) if !job.quiet => lock_path(output),
+        _ => None,
+    };
+    let Some(lock) = lock else { return false };
     fx.push(Effect::Lock(LockEffect::Check { workdir, lock, entry }));
+    true
 }
 
 /// The check found a stale lock: Delete lock file goes first on entry `entry` (and its toast,
