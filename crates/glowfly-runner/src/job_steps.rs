@@ -160,11 +160,20 @@ impl<'a> Live<'a> {
                 send(Msg::Job(JobMsg::Progress(p)));
             }
         });
+        self.record_result(&out, clone);
+        (out.ok, git_progress::fold(&out.combined()))
+    }
+
+    fn record_result(&mut self, out: &gitcli::GitOutput, clone: Option<clone_stop::Target>) {
+        // Another fetch may own files created since the scan. Never delete them on
+        // cancellation during the diagnostic, retry or a later step of this job.
+        if out.fetch_contended {
+            self.before = None;
+        }
         if out.stopped {
             self.stopped = true;
             self.clone = clone;
         }
-        (out.ok, git_progress::fold(&out.combined()))
     }
 
     /// `output` with what a stop removed added: the job's log once it ended.

@@ -13,6 +13,7 @@ pub(super) fn run(cwd: &Path, cmd: &[String], stop: Option<&Stop>, mut attempt: 
         return out;
     }
     let Some((reference, _)) = tracking_lock(&out.stderr) else { return out };
+    out.fetch_contended = true;
     // A multi-remote fetch can also have a rejected sign-in. Do not repeat that attempt.
     if crate::auth_failure::need(&out.stderr).is_some() || crate::auth_failure::host_key_changed(&out.stderr) {
         return out;
@@ -31,7 +32,9 @@ pub(super) fn run(cwd: &Path, cmd: &[String], stop: Option<&Stop>, mut attempt: 
         out.stopped = true;
         return out;
     }
-    attempt()
+    let mut retry = attempt();
+    retry.fetch_contended = true;
+    retry
 }
 
 /// Map the destination back through a configured fetch refspec. Never use a string
@@ -120,7 +123,11 @@ mod tests {
         assert!(run(&work, &cmd, None, || results.next().unwrap()).ok);
         let stop = Stop::new();
         stop.stop();
-        assert!(run(&work, &cmd, Some(&stop), || failed(LOCK)).stopped);
+        let cancelled = run(&work, &cmd, Some(&stop), || failed(LOCK));
+        assert!(cancelled.stopped && cancelled.fetch_contended);
+        let mut results = [failed(LOCK), GitOutput { stopped: true, ..GitOutput::default() }].into_iter();
+        let retry = run(&work, &cmd, None, || results.next().unwrap());
+        assert!(retry.stopped && retry.fetch_contended);
         let _ = fs::remove_dir_all(work);
         let _ = fs::remove_dir_all(bare);
     }
