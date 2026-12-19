@@ -4,6 +4,8 @@
 use crate::auth_failure::{self, AuthNeed};
 use std::borrow::Cow;
 
+#[path = "git_errors_fetch.rs"]
+pub(crate) mod fetch;
 #[path = "git_errors_submodule.rs"]
 mod submodule;
 
@@ -59,6 +61,16 @@ pub enum Cause {
     UnknownRef {
         name: String,
     },
+    /// A remote-tracking ref could not be locked. Keep its whole path.
+    RefLocked {
+        path: String,
+    },
+    /// The remote advertised both spellings of a branch.
+    BranchCase {
+        remote: String,
+        first: String,
+        second: String,
+    },
     /// A lock file (its file name, e.g. "index.lock") exists.
     Locked {
         file: String,
@@ -92,6 +104,9 @@ pub fn classify(output: &str) -> Option<Cause> {
     // First: whatever else went wrong (a lock, files in the way), the branch has moved and the
     // working tree hasn't, which trying again won't mend.
     if let Some(cause) = fetch_moved_head(output) {
+        return Some(cause);
+    }
+    if let Some(cause) = fetch::cause(output) {
         return Some(cause);
     }
     if let Some(file) = lines.iter().find_map(|l| locked(l)) {

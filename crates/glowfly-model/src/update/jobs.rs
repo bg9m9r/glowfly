@@ -39,8 +39,8 @@ pub(super) fn busy(st: &mut AppState, quiet: bool) -> bool {
 /// Runs `spec` as the active job. Holding it for the trust prompt pushes no effect.
 pub fn start_job(st: &mut AppState, spec: JobSpec, fx: &mut Vec<Effect>) -> Started {
     // Try again runs the same spec (update/job_retry.rs); a job with its own auto-stash offers
-    // Stash and <op> instead, and a quiet one shows no toast.
-    let again = (spec.auto_stash.is_none() && !spec.quiet).then(|| spec.clone());
+    // Stash and <op> instead. Auto-fetch can offer a lock fix in Activity.
+    let again = (spec.auto_stash.is_none() && (!spec.quiet || spec.label == super::notify::AUTO_FETCH)).then(|| spec.clone());
     let auto_stash = spec.auto_stash;
     // A plain job outside the guard: its failure over local changes can still offer the stash.
     let plain = (auto_stash.is_none() && spec.cwd.is_none() && !spec.quiet && spec.cmds.len() == 1).then(|| spec.cmds[0].clone());

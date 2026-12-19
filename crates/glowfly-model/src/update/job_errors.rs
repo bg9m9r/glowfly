@@ -104,7 +104,8 @@ pub(super) fn explain(
         Cause::DetachedHead => {
             fix(t.tr("git_errors.create_branch.button"), Msg::Branch(BranchMsg::NewBranch { start: None, name: String::new() }))
         }
-        Cause::Locked { .. } | Cause::SignIn(AuthNeed::Https) => try_again(),
+        Cause::BranchCase { .. } => None,
+        Cause::RefLocked { .. } | Cause::Locked { .. } | Cause::SignIn(AuthNeed::Https) => try_again(),
         Cause::SignIn(AuthNeed::Ssh) => {
             let keys = fix(t.tr("git_errors.ssh_keys.button"), Msg::Prefs(PrefsMsg::OpenPrefs(PrefPage::Ssh)));
             // An SSH clone from a connected host: cloning over https with that sign-in first.

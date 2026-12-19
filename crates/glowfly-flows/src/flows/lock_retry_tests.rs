@@ -324,3 +324,43 @@ fn cancelling_delete_lock_file_leaves_try_again() {
     assert!(st.toasts.iter().all(|t| t.id != id));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn fetch_locks_offer_checked_removal_in_activity_even_for_quiet_runs() {
+    use glowfly_model::logs::LogsMsg;
+    use glowfly_model::state::notify::AUTO_FETCH;
+    let dir = scratch_repo("lr-ref");
+    let mut st = state();
+    super::tests::drive(&mut st, Msg::Repo(RepoMsg::Open(dir.clone())));
+    let name = "refs/remotes/origin/feature/x";
+    let lock = dir.join(".git").join(format!("{name}.lock"));
+    std::fs::create_dir_all(lock.parent().unwrap()).unwrap();
+    std::fs::write(&lock, "").unwrap();
+    let path = lock.to_string_lossy().replace('\\', "/");
+    let error = format!("error: cannot lock ref '{name}': Unable to create '{path}': File exists.");
+    for quiet in [false, true, true] {
+        let before = st.toasts.len();
+        let label = if quiet { AUTO_FETCH } else { "Fetch" };
+        let spec = JobSpec { quiet, ..JobSpec::new(label.into(), vec![args(&["fetch", "--all"])]) };
+        super::jobs::start_job(&mut st, spec, &mut Vec::new());
+        let (entry, checked) = check_of(&fail(&mut st, &error));
+        assert_eq!(checked, path);
+        assert_eq!(st.toasts.len(), before + usize::from(!quiet));
+        let run = st.log.iter().find(|e| e.id == entry).unwrap().run.as_ref().unwrap();
+        assert!(run.summary.contains(&path), "{}", run.summary);
+        let result = Ok(Found::Stale(lock.clone()));
+        up(&mut st, Msg::Lock(LockMsg::Checked { entry, workdir: dir.clone(), lock: checked, result }));
+        assert_eq!(st.logs.fix_label(entry), Some("Delete lock file"));
+        up(&mut st, Msg::Logs(LogsMsg::Fix(entry)));
+        assert!(matches!(&st.modal, Some(Modal::ConfirmDanger { body, .. }) if body.contains("x.lock")));
+        up(&mut st, Msg::CloseModal);
+        assert!(lock.exists());
+    }
+    up(&mut st, Msg::git("Fetch", &["fetch", "--all"]));
+    let fx = fail(&mut st, &format!("{error}\nGlowfly: case collision\torigin\tfeature/x\tFeature/x"));
+    let t = last_toast(&st);
+    assert!(t.text.contains("feature/x") && t.text.contains("Feature/x"), "{}", t.text);
+    assert_eq!(buttons(t), ["Details"]);
+    assert!(!fx.iter().any(|e| matches!(e, Effect::Lock(_))));
+    let _ = std::fs::remove_dir_all(dir);
+}

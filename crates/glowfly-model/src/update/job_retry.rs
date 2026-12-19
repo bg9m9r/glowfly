@@ -1,5 +1,5 @@
 //! Try again: a failed job's spec run once more (`JobMsg::Retry`). `start_job` keeps the spec of
-//! every job it starts, other than a quiet one or one with its own auto-stash, with the tab it
+//! interactive jobs and auto-fetch (except jobs with their own auto-stash), with the tab it
 //! started in (`LogsState::job_retry`); a failure takes it (`take`) and offers it as Try again on
 //! lock-file and HTTPS sign-in failures (update/job_errors.rs, `after_headline`), and Delete lock
 //! file runs it after deleting the lock (update/lock_file.rs). It runs only in that tab, while it
@@ -48,7 +48,7 @@ pub(super) fn button(t: Lang, retry: &Retry) -> ToastAction {
 /// Try again for a failure whose toast has its own headline (a cancelled or timed-out sign-in
 /// prompt, say), when git's output shows a lock file or an HTTPS sign-in in the way.
 pub(super) fn after_headline(t: Lang, retry: Option<&Retry>, output: &str) -> Option<ToastAction> {
-    let again = matches!(classify(output), Some(Cause::Locked { .. } | Cause::SignIn(AuthNeed::Https)));
+    let again = matches!(classify(output), Some(Cause::Locked { .. } | Cause::RefLocked { .. } | Cause::SignIn(AuthNeed::Https)));
     retry.filter(|_| again).map(|r| button(t, r))
 }
 
@@ -84,8 +84,14 @@ pub(super) fn run(st: &mut AppState, retry: Retry, now: Instant, fx: &mut Vec<Ef
         super::commit::commit(st, stage_all, now, fx);
         return;
     }
-    let label = retry.spec.label.clone();
-    if start_job(st, retry.spec, fx) != Started::No {
+    let mut spec = retry.spec;
+    // A later auto-fetch may have paused a remote for sign-in since this Activity entry.
+    if spec.quiet && spec.label == super::notify::AUTO_FETCH {
+        let Some((cmd, _)) = super::sign_in::auto_fetch_cmd(st) else { return };
+        spec.cmds = vec![cmd];
+    }
+    let label = spec.label.clone();
+    if start_job(st, spec, fx) != Started::No {
         super::prefs_job_save::retried(st, &label);
     }
 }

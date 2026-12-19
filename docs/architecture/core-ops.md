@@ -5,6 +5,7 @@ source file, update its line here.
 
 ## The git CLI
 
+- `gitcli/fetch_lock.rs`: checks advertised branch names after a remote-tracking ref lock and retries a fetch once when no case collision is found.
 - `gitcli.rs`: the git CLI, for commands that honour hooks, credentials and signing; reports every command's timing to the observer the app sets.
 - `gitcli/argv.rs`: argument lists: `args`, `subcommand` (the subcommand past git's global options) and `utf8_args`, which puts `-c i18n.logOutputEncoding=UTF-8` first for a command whose output is parsed for commit text.
 - `gitcli/askpass_vars.rs`: the askpass environment a git child gets, with the `DISPLAY` placeholder for the old OpenSSH its repository's ssh may be.

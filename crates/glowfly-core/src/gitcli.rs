@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 
 mod argv;
 mod askpass_vars;
+mod fetch_lock;
 mod wait;
 pub use argv::{args, subcommand, utf8_args};
 pub use askpass_vars::{askpass_env, askpass_env_in, askpass_vars, askpass_vars_for, askpass_vars_in, display_placeholder};
@@ -151,9 +152,11 @@ pub fn read(cwd: &Path, args: &[String]) -> GitOutput {
 /// (once enabled), so a caller can override one of them for one command, e.g. with
 /// [`NO_PROMPTS`]. With a `timeout`, the child is killed once it runs that long.
 pub fn output(cwd: &Path, args: &[String], input: &str, env: &[(&str, &str)], timeout: Option<Duration>) -> GitOutput {
-    let (mut out, stdout) = raw(cwd, args, input, env, timeout);
-    out.stdout = String::from_utf8_lossy(&stdout).into_owned();
-    out
+    fetch_lock::run(cwd, args, None, || {
+        let (mut out, stdout) = raw(cwd, args, input, env, timeout);
+        out.stdout = String::from_utf8_lossy(&stdout).into_owned();
+        out
+    })
 }
 
 /// Like [`output`], with stdout kept as raw bytes (patches, blobs); [`GitOutput::stdout`] is
@@ -198,9 +201,11 @@ pub fn output_watching(
     watch: &mut dyn FnMut(&[u8]),
 ) -> GitOutput {
     let program = crate::git_program::program();
-    let (mut out, stdout) = raw_with(&program, cwd, args, input, env, None, Some((stop, watch)));
-    out.stdout = String::from_utf8_lossy(&stdout).into_owned();
-    out
+    fetch_lock::run(cwd, args, Some(stop), || {
+        let (mut out, stdout) = raw_with(&program, cwd, args, input, env, None, Some((stop, watch)));
+        out.stdout = String::from_utf8_lossy(&stdout).into_owned();
+        out
+    })
 }
 
 /// A stoppable run's stop and the watcher of its stderr (`raw_with`).

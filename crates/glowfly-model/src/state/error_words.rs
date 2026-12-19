@@ -35,6 +35,10 @@ pub fn cause(t: Lang, cause: &Cause) -> String {
         Cause::Diverged { .. } => t.tr("git_errors.diverged").to_owned(),
         Cause::DetachedHead => t.tr("git_errors.detached").to_owned(),
         Cause::UnknownRef { name } => t.trf("git_errors.unknown_ref", &[("name", name)]),
+        Cause::RefLocked { path } => t.trf("git_errors.ref_locked", &[("path", path)]),
+        Cause::BranchCase { remote, first, second } => {
+            t.trf("git_errors.branch_case", &[("remote", remote), ("first", first), ("second", second)])
+        }
         Cause::Locked { file } => t.trf("git_errors.locked", &[("file", file)]),
         Cause::SignIn(AuthNeed::Https) => t.tr("git_errors.sign_in.https").to_owned(),
         Cause::SignIn(AuthNeed::Ssh) => t.tr("git_errors.sign_in.ssh").to_owned(),
@@ -108,6 +112,7 @@ pub fn sync_failure(t: Lang, output: &str) -> Option<String> {
         Cause::SignIn(AuthNeed::HostKey) => t.tr("repo_sync.failed.host_key").to_owned(),
         Cause::HostKeyChanged => t.tr("git_errors.host_key_changed").to_owned(),
         Cause::Diverged { .. } => t.tr("repo_sync.failed.diverged").to_owned(),
+        c @ (Cause::RefLocked { .. } | Cause::BranchCase { .. }) => cause(t, &c),
         Cause::Locked { file } => t.trf("repo_sync.failed.locked", &[("file", &file)]),
         _ => return None,
     })
