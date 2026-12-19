@@ -211,3 +211,31 @@ fn only_sign_in_failures_pause() {
     assert!(st.log.iter().any(|l| l.text == "Auto-fetch skipped origin: its SSH host key needs confirming."));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn auto_fetch_warning_stays_with_its_tab_until_the_remotes_refresh() {
+    use glowfly_model::state::tabs::{Tab, glance_fetch::failure};
+    let (mut st, dir) = with_remotes("fetch-stale", &[("origin", "https://a.example/r"), ("backup", "https://b.example/r")], &[]);
+    let workdir = st.snap.as_ref().unwrap().workdir.clone();
+    st.tabs = vec![Tab::unloaded(workdir), Tab::empty()];
+    st.active_tab = 0;
+    assert!(!tick(&mut st).is_empty());
+    update(&mut st, Msg::Job(JobMsg::Stopped { output: String::new(), undo: None }), Instant::now());
+    assert_eq!(failure(&st), None);
+    assert!(!tick(&mut st).is_empty());
+    st.active_tab = 1;
+    done(&mut st, false, "fatal: offline");
+    assert!(failure(&st).is_none());
+    assert!(st.tabs[1].fetch_failures.is_empty());
+    st.active_tab = 0;
+    st.log = std::mem::take(&mut st.tabs[0].log);
+    let id = failure(&st).expect("the parked tab owns the failed run");
+    assert!(st.log.iter().any(|e| e.id == id && !e.ok));
+    update(&mut st, Msg::git("Fetch origin", &["fetch", "origin"]), Instant::now());
+    done(&mut st, true, "");
+    assert_eq!(failure(&st), Some(id), "backup still needs a refresh");
+    update(&mut st, Msg::git("Fetch all", &["fetch", "--all"]), Instant::now());
+    done(&mut st, true, "");
+    assert_eq!(failure(&st), None);
+    let _ = std::fs::remove_dir_all(dir);
+}

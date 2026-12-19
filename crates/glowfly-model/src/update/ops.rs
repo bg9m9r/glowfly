@@ -257,7 +257,10 @@ pub fn finish_job(
     let stash_retry = super::auto_stash::take_retry(st, &job);
     // Trust passed on to what the job made opens `then_open` itself, once it is recorded.
     let took_open = super::trust_inherit::job_ended(st, &job.label, ok, job.then_open.as_ref().map(|(p, _)| p.as_path()), fx);
-    super::sign_in::job_finished(st, job.workdir.as_deref(), ok, &output);
+    let fetch = st.sign_in.fetching.take();
+    if let Some(run) = &fetch {
+        super::sign_in::job_finished(st, run, job.workdir.as_deref(), ok, &output);
+    }
     let then_pr = job.then_pr.take();
     // A clone's sign-ins are for a remote no open repository has yet: saved with the global and
     // system git config (outside any repository), not the active tab's.
@@ -266,7 +269,21 @@ pub fn finish_job(
     let headline = super::askpass::job_finished(st, ok, cancelled, &job.label, sign_in_cwd, &output, fx).or(headline);
     match headline {
         Some(h) if cancelled => super::logs_runs::job_cancelled(st, &job, &output, h, now),
-        headline => super::logs_runs::job_ended(st, &job, ok, &output, headline, stash_retry, now, fx),
+        headline => {
+            let entry = super::logs_runs::job_ended(st, &job, ok, &output, headline, stash_retry, now, fx);
+            // Git may report only one error for several remotes. Keep the warning
+            // until each covered remote has refreshed, even if the user changed tabs.
+            if !ok
+                && !cancelled
+                && let Some(run) = fetch.filter(|r| r.auto)
+                && let Some(i) = st.tab_showing(&run.workdir)
+                && job.workdir.as_deref().is_some_and(|w| st.tabs[i].is(w))
+            {
+                for (name, _) in run.remotes {
+                    st.tabs[i].fetch_failures.insert(name, entry);
+                }
+            }
+        }
     }
     // The user may have switched tabs while the job ran.
     let here = match (job.workdir.as_deref(), st.workdir()) {

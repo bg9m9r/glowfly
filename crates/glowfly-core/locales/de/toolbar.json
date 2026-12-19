@@ -1,5 +1,6 @@
 {
   "toolbar.activity.button": "Aktivität",
+  "toolbar.activity.failed": "Aktivität: fehlgeschlagenen automatischen Abruf anzeigen",
   "toolbar.activity.name": "Aktivitätsprotokoll ein- oder ausblenden",
   "toolbar.branch": "Branch",
   "toolbar.branch.button": "Branch",
@@ -85,6 +86,7 @@
   "toolbar.tip.activity_hide": "Aktivitätsprotokoll ausblenden",
   "toolbar.tip.activity_show": "Aktivitätsprotokoll anzeigen",
   "toolbar.tip.ahead_behind": "{branch} ist {ahead} voraus, {behind} hinter {upstream}",
+  "toolbar.tip.auto_fetch_failed": "Automatischer Abruf fehlgeschlagen. Die Remote-Zähler sind möglicherweise veraltet. Details unter Aktivität.",
   "toolbar.tip.blocked.detached_item": "{action} ist bei losgelöstem HEAD nicht verfügbar.",
   "toolbar.tip.blocked.detached_merge_request": "Checke einen Branch aus, um einen Merge Request zu erstellen",
   "toolbar.tip.blocked.detached_pull": "Pull ist bei losgelöstem HEAD nicht verfügbar: checke zuerst einen Branch aus.",

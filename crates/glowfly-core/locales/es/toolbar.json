@@ -1,5 +1,6 @@
 {
   "toolbar.activity.button": "Actividad",
+  "toolbar.activity.failed": "Actividad: mostrar el fallo de la descarga automática",
   "toolbar.activity.name": "Mostrar u ocultar el registro de actividad",
   "toolbar.branch": "rama",
   "toolbar.branch.button": "Rama",
@@ -85,6 +86,7 @@
   "toolbar.tip.activity_hide": "Ocultar el registro de actividad",
   "toolbar.tip.activity_show": "Mostrar el registro de actividad",
   "toolbar.tip.ahead_behind": "{branch} va {ahead} por delante y {behind} por detrás de {upstream}",
+  "toolbar.tip.auto_fetch_failed": "Falló la descarga automática. Los recuentos remotos pueden estar desactualizados. Consulta Actividad para ver los detalles.",
   "toolbar.tip.blocked.detached_item": "{action} no está disponible con un HEAD separado.",
   "toolbar.tip.blocked.detached_merge_request": "Cambia a una rama para crear un merge request",
   "toolbar.tip.blocked.detached_pull": "Pull no está disponible con un HEAD separado: cambia primero a una rama.",

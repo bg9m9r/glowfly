@@ -3,6 +3,7 @@
   "glance.details.tip": "Show what went wrong in the activity log",
   "glance.dismiss": "Dismiss",
   "glance.failed": "{job} failed",
+  "glance.fetch.failed": "Fetch again",
   "glance.fetch.not_in_last": "{remote}: not in the last fetch",
   "glance.fetch.remote": "{remote}: {when}",
   "glance.fetch.tip": "Click to fetch from every remote.",

@@ -69,6 +69,7 @@ pub fn show(ctx: &egui::Context, st: &AppState, view: &mut ViewState, msgs: &mut
                 // [repository › branch]
                 let slots = pickers::pickers(ui, st, msgs);
                 let Some(snap) = &st.snap else { return };
+                let failure = glowfly_model::state::tabs::glance_fetch::failure(st);
                 let host = st.session.forge.as_ref().filter(|f| f.host.is_some());
                 let chips = ui.ctx().data(|d| d.get_temp::<f32>(Id::new(CHIPS))).unwrap_or(0.0);
                 let k = fold::folded(&widths(ui, st, (host.is_some(), slots), room, chips));
@@ -118,7 +119,12 @@ pub fn show(ctx: &egui::Context, st: &AppState, view: &mut ViewState, msgs: &mut
                             |ui: &mut egui::Ui, icon, label: &str, name: &str, on| widgets::tool_toggle(ui, icon, label, name, on, labels);
                         let r = toggle(ui, Icon::Search, t.tr("toolbar.search.button"), t.tr("toolbar.search.name"), view.show_search);
                         let search = attach(r, keys, t, || tips::search(st)).clicked();
-                        let r = toggle(ui, Icon::Activity, t.tr("toolbar.activity.button"), t.tr("toolbar.activity.name"), view.show_log);
+                        let (icon, name) = if failure.is_some() && !view.show_log {
+                            (Icon::Warning, t.tr("toolbar.activity.failed"))
+                        } else {
+                            (Icon::Activity, t.tr("toolbar.activity.name"))
+                        };
+                        let r = toggle(ui, icon, t.tr("toolbar.activity.button"), name, view.show_log);
                         let log = attach(r, keys, t, || tips::activity(st, view.show_log)).clicked();
                         let r = tool(ui, Icon::Refresh, t.tr("toolbar.refresh.button"), t.tr("toolbar.refresh.name"), true);
                         if attach(r, keys, t, || tips::refresh(st)).clicked() {
@@ -148,7 +154,14 @@ pub fn show(ctx: &egui::Context, st: &AppState, view: &mut ViewState, msgs: &mut
                     view.show_search = !view.show_search;
                 }
                 if log {
-                    view.show_log = !view.show_log;
+                    if !view.show_log
+                        && let Some(entry) = failure
+                    {
+                        let tab = st.tabs[st.active_tab].id;
+                        msgs.push(Msg::Logs(glowfly_model::logs::LogsMsg::Details { tab, entry: Some(entry) }));
+                    } else {
+                        view.show_log = !view.show_log;
+                    }
                 }
             });
         },

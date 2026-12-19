@@ -3,6 +3,7 @@
   "glance.details.tip": "Mostrar qué falló en el registro de actividad",
   "glance.dismiss": "Descartar",
   "glance.failed": "{job} falló",
+  "glance.fetch.failed": "Volver a descargar",
   "glance.fetch.not_in_last": "{remote}: no estaba en la última descarga",
   "glance.fetch.remote": "{remote}: {when}",
   "glance.fetch.tip": "Haz clic para descargar de todos los remotos.",

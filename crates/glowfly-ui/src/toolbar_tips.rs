@@ -15,7 +15,14 @@ fn lang(st: &AppState) -> Lang {
     st.settings.lang()
 }
 
+fn stale(st: &AppState) -> Option<&'static str> {
+    glowfly_model::state::tabs::glance_fetch::failure(st).map(|_| lang(st).tr("toolbar.tip.auto_fetch_failed"))
+}
+
 fn fetched(st: &AppState) -> String {
+    if let Some(warning) = stale(st) {
+        return warning.to_owned();
+    }
     let at = st.snap.as_ref().and_then(|s| s.fetched_at);
     rules::fetched_line(lang(st), &st.settings, at, st.cues.now, st.cues.utc_offset)
 }
@@ -52,6 +59,12 @@ pub fn pull(st: &AppState) -> Tip {
     let head = snap.head_branch.as_ref().and_then(|_| snap.head_info());
     let upstream = head.and_then(|b| Some((b, b.upstream.as_ref()?)));
     let title = rules::pull_target(t, snap).unwrap_or_else(|| t.tr("toolbar.pull.name").to_owned());
+    if let Some(warning) = stale(st) {
+        return Tip::new(title)
+            .keys(BindingId::Pull)
+            .state(warning)
+            .body(rules::pull_blocked(st).unwrap_or_else(|| t.tr("toolbar.tip.pull_body").to_owned()));
+    }
     let tip = Tip::new(title).keys(BindingId::Pull).state_opt(rules::sync_line(t, snap)).footer(fetched(st));
     if let Some(why) = rules::pull_blocked(st) {
         return tip.body(why);
@@ -72,7 +85,8 @@ pub fn fetch_all(st: &AppState) -> Tip {
 
 /// A pull menu item (`text` is its caption): the ahead/behind line, or why it can't run.
 pub fn pull_variant(st: &AppState, text: &str) -> Tip {
-    let tip = Tip::new(text).state_opt(st.snap.as_ref().and_then(|s| rules::sync_line(lang(st), s)));
+    let tip =
+        Tip::new(text).state_opt(stale(st).map(str::to_owned).or_else(|| st.snap.as_ref().and_then(|s| rules::sync_line(lang(st), s))));
     match rules::pull_variant_blocked(st, text) {
         Some(why) => tip.body(why),
         None => tip,
@@ -99,12 +113,16 @@ pub fn push(st: &AppState) -> Tip {
         (Some(title), _) => title,
         (None, _) => t.tr("toolbar.push.name").to_owned(),
     };
-    let mut tip = Tip::new(title).keys(BindingId::Push).state_opt(rules::sync_line(t, snap));
+    let warning = stale(st);
+    let mut tip = Tip::new(title).keys(BindingId::Push).state_opt(warning.map(str::to_owned).or_else(|| rules::sync_line(t, snap)));
     if let Some(note) = rules::push_note(t, snap) {
         tip = tip.footer(note);
     }
     if let Some(why) = blocked {
         return tip.body(why);
+    }
+    if warning.is_some() {
+        return tip.preview(rules::push_preview(t, snap));
     }
     let tip = match (head, ahead) {
         (Some(b), Some((dest, Some(0)))) => tip.body(t.trf("toolbar.tip.push_nothing", &[("upstream", &dest), ("branch", &b.name)])),
@@ -202,6 +220,9 @@ pub fn settings(st: &AppState) -> Tip {
 /// The Activity button's tip, for the log shown (`ViewState::show_log`) or hidden.
 pub fn activity(st: &AppState, shown: bool) -> Tip {
     let t = lang(st);
+    if !shown && let Some(warning) = stale(st) {
+        return Tip::new(t.tr("toolbar.activity.failed")).body(warning);
+    }
     let title = if shown { t.tr("toolbar.tip.activity_hide") } else { t.tr("toolbar.tip.activity_show") };
     Tip::new(title).body(t.tr("toolbar.tip.activity_body"))
 }

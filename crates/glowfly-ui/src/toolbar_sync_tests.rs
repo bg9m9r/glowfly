@@ -119,3 +119,26 @@ fn force_push_says_why_when_git_refuses_the_plain_push() {
     drop(h);
     remove_fixture(&dir);
 }
+
+#[test]
+fn failed_auto_fetch_replaces_up_to_date_and_opens_the_run() {
+    use glowfly_model::logs::LogsMsg;
+    let (mut st, dir) = tracking(ThemeChoice::Dark, "toolbar-stale", UPSTREAM, 0, 0);
+    let entry = st.log_noted(false, "Auto-fetch failed");
+    let tab = &mut st.tabs[st.active_tab];
+    tab.fetch_failures.insert("origin".into(), entry);
+    let id = tab.id;
+    let warning = "Auto-fetch failed. Remote counts may be out of date. See Activity for details.";
+    for tip in [super::tips::pull(&st), super::tips::fetch_all(&st), super::tips::push(&st)] {
+        assert_eq!(tip.state.as_deref(), Some(warning));
+        assert!(!tip.body.unwrap_or_default().contains("nothing"));
+    }
+    let mut h = harness(st, true);
+    h.run();
+    assert!(h.query_by_label("Fetch again").is_some());
+    h.get_by_label("Activity: show the failed auto-fetch").click();
+    h.run();
+    assert!(h.state().1.iter().any(|m| matches!(m, Msg::Logs(LogsMsg::Details { tab, entry: Some(e) }) if *tab == id && *e == entry)));
+    drop(h);
+    remove_fixture(&dir);
+}

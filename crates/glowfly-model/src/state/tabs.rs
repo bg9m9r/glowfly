@@ -61,6 +61,8 @@ pub struct Tab {
     /// This tab's activity log while it isn't the active tab; the active tab's is
     /// `AppState::log`. Not in `Parked`: a tab restored but not loaded yet still gets lines.
     pub log: Vec<super::LogEntry>,
+    /// Failed auto-fetch runs by remote until a fetch covers it successfully.
+    pub fetch_failures: std::collections::HashMap<String, super::logs::EntryId>,
 }
 
 impl Tab {
@@ -75,6 +77,7 @@ impl Tab {
             parked: None,
             label: None,
             log: Vec::new(),
+            fetch_failures: Default::default(),
         }
     }
 
@@ -91,6 +94,7 @@ impl Tab {
             parked: None,
             label: None,
             log: Vec::new(),
+            fetch_failures: Default::default(),
         }
     }
 

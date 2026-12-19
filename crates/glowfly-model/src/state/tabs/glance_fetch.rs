@@ -5,6 +5,7 @@
 //! view repaints for it once a minute (`changes_in`).
 
 use crate::state::AppState;
+use crate::state::logs::EntryId;
 use crate::state::toolbar_tips::fetched_line;
 use glowfly_core::i18n::Lang;
 use glowfly_core::repo::Snapshot;
@@ -13,6 +14,17 @@ use glowfly_core::settings::Settings;
 const MINUTE: i64 = 60;
 const HOUR: i64 = 60 * MINUTE;
 const DAY: i64 = 24 * HOUR;
+
+/// The newest unresolved auto-fetch failure still in this tab's Activity log.
+pub fn failure(st: &AppState) -> Option<EntryId> {
+    let tab = st.tabs.get(st.active_tab)?;
+    if tab.fetch_failures.is_empty() {
+        return None;
+    }
+    let snap = st.snap.as_ref()?;
+    let id = snap.remote_info.iter().filter_map(|r| tab.fetch_failures.get(&r.name)).max()?;
+    st.log.iter().rev().any(|e| e.id == *id).then_some(*id)
+}
 
 /// Whether a job that fetches runs in the active tab's repository.
 pub fn fetching(st: &AppState) -> bool {

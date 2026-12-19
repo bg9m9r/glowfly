@@ -49,11 +49,19 @@ pub(super) fn fetch_item(ui: &mut egui::Ui, st: &AppState, msgs: &mut Vec<Msg>) 
     let t = st.settings.lang();
     let (now, offset) = (st.cues.now, st.cues.utc_offset);
     let fetching = glance_fetch::fetching(st);
-    let text = glance_fetch::label(t, &st.settings, snap.fetched_at, fetching, now, offset);
-    if let Some(secs) = glance_fetch::changes_in(snap.fetched_at, now) {
-        ui.ctx().request_repaint_after(Duration::from_secs(secs));
-    }
-    let tip = glance_fetch::tip(t, &st.settings, snap, now, offset);
+    // Git can rewrite FETCH_HEAD even on failure. Do not report that as a fresh fetch.
+    let (text, tip) = if !fetching && glance_fetch::failure(st).is_some() {
+        let tip = format!("{}\n{}", t.tr("toolbar.tip.auto_fetch_failed"), t.tr("glance.fetch.tip"));
+        (t.tr("glance.fetch.failed").to_owned(), tip)
+    } else {
+        if let Some(secs) = glance_fetch::changes_in(snap.fetched_at, now) {
+            ui.ctx().request_repaint_after(Duration::from_secs(secs));
+        }
+        (
+            glance_fetch::label(t, &st.settings, snap.fetched_at, fetching, now, offset),
+            glance_fetch::tip(t, &st.settings, snap, now, offset),
+        )
+    };
     let blocked = glowfly_model::state::toolbar_tips::fetch_blocked(st);
     let button = egui::Button::new(RichText::new(text).color(color::weak())).frame(false);
     let r = ui.add_enabled(blocked.is_none(), button).on_hover_text(&tip);
