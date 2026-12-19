@@ -172,8 +172,19 @@ jobs:
       # Every archive and installer holds LICENSE-MIT, LICENSE-APACHE and THIRD-PARTY-NOTICES.md.
       - name: Check the licence files (Windows)
         if: runner.os == 'Windows'
-        shell: bash
-        run: bash scripts/package-check-licences.sh dist/*.zip
+        # The runner may lack unzip. Keep this check in the workflow so it works
+        # when rebuilding an existing tag with its original packaging scripts.
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "glowfly-$env:TAG-$env:TARGET_TRIPLE"
+          $out = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          Expand-Archive -LiteralPath "dist/$name.zip" -DestinationPath $out
+          foreach ($file in 'LICENSE-MIT', 'LICENSE-APACHE', 'THIRD-PARTY-NOTICES.md') {
+            $packed = Get-FileHash -LiteralPath "$out/$name/$file" -Algorithm SHA256
+            $source = Get-FileHash -LiteralPath $file -Algorithm SHA256
+            if ($packed.Hash -ne $source.Hash) { throw "$file in $name.zip differs from the tagged source" }
+          }
       - name: Check the licence files (macOS)
         if: runner.os == 'macOS'
         run: bash scripts/package-check-licences.sh dist/Glowfly.app dist/*.dmg dist/*.tar.gz
@@ -241,7 +252,7 @@ jobs:
   checksums:
     name: Publish SHA256SUMS and the build provenance
     needs: [prepare, build, flatpak]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' && needs.flatpak.result == 'success' }}
     runs-on: ubuntu-latest
     environment: release
     permissions:

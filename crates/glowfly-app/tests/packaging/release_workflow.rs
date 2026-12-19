@@ -132,6 +132,21 @@ fn the_publish_script_marks_pre_releases_and_checks_the_files() {
 }
 
 #[test]
+fn release_checks_windows_archives_before_signing() {
+    let workflow = workspace_file(".github/workflows/release.yml");
+    let jobs = jobs(&workflow);
+    let (_, build) = jobs.iter().find(|(n, _)| n == "build").unwrap();
+    let check = build.split_once("Check the licence files (Windows)").unwrap().1.split_once("- name:").unwrap().0;
+    for required in ["Expand-Archive", "LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-NOTICES.md", "$packed.Hash -ne $source.Hash"] {
+        assert!(check.contains(required), "missing {required}");
+    }
+    let (_, sums) = jobs.iter().find(|(n, _)| n == "checksums").unwrap();
+    for job in ["build", "flatpak"] {
+        assert!(condition(sums).contains(&format!("needs.{job}.result == 'success'")));
+    }
+}
+
+#[test]
 fn sha256sums_never_lists_itself() {
     let workflow = workspace_file(".github/workflows/release.yml");
     let jobs = jobs(&workflow);
