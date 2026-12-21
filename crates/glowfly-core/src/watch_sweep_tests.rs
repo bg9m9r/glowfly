@@ -21,7 +21,7 @@ pub(super) fn moved(p: &Path) {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(1_000_000_000);
     let t = SystemTime::UNIX_EPOCH + Duration::from_secs(NEXT.fetch_add(1, Ordering::Relaxed));
-    filetime::set_file_mtime(p, filetime::FileTime::from_system_time(t)).unwrap();
+    std::fs::set_times(p, std::fs::FileTimes::new().set_modified(t)).unwrap();
 }
 
 pub(super) fn start(dir: &Path) -> (Sweep, Ignores) {
